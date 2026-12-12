@@ -18,9 +18,10 @@ module.
 The JWT `aud` must be the name of the Odoo database. A token is valid only for
 the database it names, also when several databases share one host.
 
-Only RS256 tokens with a valid signature, `exp`, `iss`, and `aud` are
-accepted; `nbf` is checked when present. The JWT header `kid` selects the
-signing key. Send tokens as `Authorization: Bearer <JWT>`, along with Odoo's
+The JWT header `kid` selects an asymmetric signing key from the configured
+JWKS. PyJWT determines the verification algorithm from that key. The module
+requires a valid signature, `exp`, `iss` and `aud`. It checks `nbf` when present.
+Send tokens as `Authorization: Bearer <JWT>`, along with Odoo's
 usual `X-Odoo-Database` header when database selection requires it. The mapped
 user needs the Odoo permissions for the requested model method.
 
