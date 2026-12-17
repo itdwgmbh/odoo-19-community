@@ -4,6 +4,8 @@
 version: 2
 updates:
   - package-ecosystem: "docker"
+    cooldown:
+      default-days: 1
     directory: "/"
     schedule:
       interval: weekly
@@ -13,6 +15,8 @@ updates:
           - "*"
 
   - package-ecosystem: "github-actions"
+    cooldown:
+      default-days: 1
     directory: "/"
     schedule:
       interval: weekly
@@ -22,6 +26,8 @@ updates:
           - "*"
 
   - package-ecosystem: "pip"
+    cooldown:
+      default-days: 1
     directory: "/"
     schedule:
       interval: weekly
