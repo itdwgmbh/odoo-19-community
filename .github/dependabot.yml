@@ -7,8 +7,6 @@ updates:
     directory: "/"
     schedule:
       interval: weekly
-    cooldown:
-      default-days: 5
     groups:
       docker:
         patterns:
@@ -18,8 +16,6 @@ updates:
     directory: "/"
     schedule:
       interval: weekly
-    cooldown:
-      default-days: 5
     groups:
       github-actions:
         patterns:
@@ -29,8 +25,6 @@ updates:
     directory: "/"
     schedule:
       interval: weekly
-    cooldown:
-      default-days: 5
     groups:
       pip:
         patterns:
