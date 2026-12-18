@@ -17,6 +17,16 @@ _RETRY_DELAYS = (1, 2)
 _RETRY_MAX_DELAY = 5
 
 
+class GraphError(str):
+    """Error message of a failed request; `status` is the HTTP status, or None
+    when no response arrived (network error, token failure)."""
+
+    def __new__(cls, message, status=None):
+        obj = super().__new__(cls, message)
+        obj.status = status
+        return obj
+
+
 def _retry_delay(resp, default):
     try:
         return min(float(resp.headers.get("Retry-After", default)), _RETRY_MAX_DELAY)
@@ -40,12 +50,13 @@ class MsGraphService(models.AbstractModel):
           of decoding JSON — used by callers that need RFC822 / binary
           payloads (e.g. /messages/{id}/$value).
         - 429 and 503 are retried up to len(_RETRY_DELAYS) times.
-        - On HTTP error, returns (False, server's error.message when parseable,
-          else the raw exception string).
+        - On failure, returns (False, GraphError): a str holding the server's
+          error.message when parseable, else the exception string, with the
+          HTTP status in `.status` (None without a response).
         """
         ok, headers = self.env["ms.entra.auth"]._auth_headers(GRAPH_SCOPE)
         if not ok:
-            return False, headers
+            return False, GraphError(headers)
 
         url = path if path.startswith("http") else f"{GRAPH_BASE}{path}"
         headers["Content-Type"] = "application/json"
@@ -78,17 +89,18 @@ class MsGraphService(models.AbstractModel):
             msg = str(e)
             with contextlib.suppress(Exception):
                 msg = e.response.json().get("error", {}).get("message", msg)
+            status = getattr(e.response, "status_code", None)
             _logger.warning(
                 "ms_graph_request_failed",
                 extra={
                     "event": "ms_graph_request_failed",
                     "method": method,
                     "path": path,
-                    "status": getattr(e.response, "status_code", None),
+                    "status": status,
                     "error": msg,
                 },
             )
-            return False, msg
+            return False, GraphError(msg, status)
         except Exception as e:
             _logger.warning(
                 "ms_graph_request_failed",
@@ -99,4 +111,4 @@ class MsGraphService(models.AbstractModel):
                     "error": str(e),
                 },
             )
-            return False, str(e)
+            return False, GraphError(str(e))

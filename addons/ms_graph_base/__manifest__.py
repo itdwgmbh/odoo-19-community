@@ -17,7 +17,8 @@
 
         `ms.graph.service` — generic
         `_graph_request(method, path, json_data=None, raw=False)` against
-        graph.microsoft.com, authenticated through `ms.entra.auth`.
+        graph.microsoft.com, authenticated through `ms.entra.auth`. Failures
+        return a `GraphError` str carrying the HTTP status in `.status`.
     """,
     "author": "IT-DW GmbH",
     "license": "LGPL-3",
