@@ -1,22 +1,15 @@
 # SEPA XML Base
 
-Reads and creates the two ISO 20022 payment initiation messages a SEPA bank
-account needs: credit transfers (pain.001) and direct debits (pain.008).
-Downstream addons map their own records onto the payload dict below and own
-the transport to the bank.
-
-No configuration, no UI, no scheduled action.
+Reads and creates SEPA credit transfer (pain.001) and direct debit (pain.008)
+XML. Consumers map their records onto the payload below and own the transport to
+the bank. No configuration or UI.
 
 ## API
 
-The methods are on `sepa.xml` in `models/sepa_xml.py`; `VERSIONS` and
-`DEFAULT_VERSION` there list the versions written and the default per document
-type. Pass `version=` for an older one when a bank still asks for it. `_parse`
-reads any `pain.001.001.*` or `pain.008.001.*` document.
-
-The build, parse and validate methods return `(True, value)` or
-`(False, error_message)`; the error names the field and the payment block it
-came from.
+The methods are on `sepa.xml` in `models/sepa_xml.py`; `VERSIONS` there lists
+the versions written. Pass `version=` when a bank asks for an older one. The
+build, parse and validate methods return `(True, value)` or
+`(False, error_message)`.
 
 ## Payload
 
@@ -76,25 +69,10 @@ the scheme demands: a direct debit block carries a single collection date,
 sequence type and local instrument, so a run that mixes `FRST` and `RCUR`
 needs a block per sequence type.
 
-`_parse` returns `{"document_type", "version", "namespace", "group_header",
-"payments"}` where `group_header` holds `message_id`, `creation_date_time`,
-`number_of_transactions`, `control_sum` and `initiating_party`. Payments and
-transactions come back in the payload shape above, so a parsed document can be
-edited and written back — in another version if needed. Amounts are `Decimal`,
-dates are `date`, timestamps are timezone-aware `datetime`, and keys the
-document does not carry are absent.
+`_parse` reads any `pain.001.001.*` or `pain.008.001.*` document and returns
+`{"document_type", "version", "namespace", "group_header", "payments"}`, with
+payments and transactions in the payload shape above, so a parsed document can be
+edited and written back.
 
-## Behaviour
-
-- **Totals**: `NbOfTxs` and `CtrlSum` are counted from the transactions.
-  Values in the payload are ignored.
-- **Character set**: every text field is mapped onto the SEPA Latin character
-  set and truncated to the schema's length.
-- **Validation**: a rejected payload produces no file.
-- **Missing BIC**: an agent the schema makes mandatory carries the IBAN-only
-  placeholder `<Othr><Id>NOTPROVIDED</Id></Othr>`; an optional one is omitted.
-- **Remittance**: a `creditor_reference` is written as a structured `SCOR`
-  creditor reference, otherwise `remittance_info` as one unstructured line.
-  The rulebooks allow only one of the two.
-- **Reading**: entity resolution, DTD loading and network access are off, so a
-  file from a bank cannot pull in external content.
+Totals are counted from the transactions; values in the payload are ignored. Text
+fields are mapped onto the SEPA character set and truncated to the schema length.

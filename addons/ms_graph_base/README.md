@@ -1,15 +1,7 @@
 # Microsoft Graph Base
 
-Shared Microsoft Entra ID authentication and HTTP layer. Provides two
-AbstractModels:
-
-- `ms.entra.auth` — application tokens for any Azure resource, from a client
-  secret, a certificate, the platform's managed identity, or a federated
-  workload identity (AKS).
-- `ms.graph.service` — `_graph_request` against `graph.microsoft.com`,
-  authenticated through `ms.entra.auth`.
-
-Downstream addons own no credentials.
+Shared Microsoft Entra ID authentication (`ms.entra.auth`) and Microsoft Graph
+request layer (`ms.graph.service`).
 
 ## Configuration
 
@@ -32,7 +24,7 @@ Keys the active mode does not use are ignored.
 
 ## Modes
 
-**`client_secret`** — one secret in the database, which expires in Entra.
+**`client_secret`** — the secret is stored in the database and expires in Entra.
 
 **`certificate`** — no shared secret leaves the host when
 `ms_graph.certificate_path` points at a file readable only by the Odoo user.
@@ -46,28 +38,20 @@ cat key.pem cert.pem > /etc/odoo/entra.pem   # ms_graph.certificate_path
 base64 -w0 /etc/odoo/entra.pem               # or paste into ms_graph.certificate
 ```
 
-Entra requires an RSA key; the certificate must be present alongside it,
-because its SHA-1 thumbprint identifies the credential to Entra. The file is
-re-read on each token acquisition, so replacing it needs no restart.
+The key must be RSA and the bundle must contain the certificate. Replacing the
+file needs no restart.
 
-**`managed_identity`** — no credential at all. Available when Odoo runs on an
-Azure VM, VMSS, Container App, App Service or Function. Set
-`ms_graph.auth_mode` and nothing else for the system-assigned identity; add
-`ms_graph.managed_identity_client_id` to select a user-assigned one. Tenant and
-client id are not read in this mode. On AKS this reaches the node's kubelet
-identity, which is shared by every pod on the node — use `workload_identity`
-instead.
+**`managed_identity`** — Odoo on an Azure VM, VMSS, Container App, App Service
+or Function. Set `ms_graph.auth_mode`, plus
+`ms_graph.managed_identity_client_id` for a user-assigned identity. On AKS this
+reaches the node's kubelet identity, which every pod on the node shares; use
+`workload_identity` there. Azure Arc is not supported.
 
-**`workload_identity`** — no credential at all, per pod. For Odoo on AKS with
-[Azure Workload Identity](https://azure.github.io/azure-workload-identity/)
-enabled. Kubernetes projects a short-lived service account token into the pod;
-this mode exchanges it for an Entra token and re-reads the file on every
-acquisition, so rotation is transparent.
-
-Set `ms_graph.auth_mode` and nothing else: the admission webhook injects
-`AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_FEDERATED_TOKEN_FILE` and
-`AZURE_AUTHORITY_HOST`. The matching config parameters override the injected
-values when set.
+**`workload_identity`** — Odoo on AKS with
+[Azure Workload Identity](https://azure.github.io/azure-workload-identity/).
+Set `ms_graph.auth_mode`; the admission webhook injects `AZURE_TENANT_ID`,
+`AZURE_CLIENT_ID`, `AZURE_FEDERATED_TOKEN_FILE` and `AZURE_AUTHORITY_HOST`.
+The matching config parameters override them.
 
 The cluster side needs a federated credential on the app registration, plus a
 service account and pod bound to it:
@@ -110,28 +94,14 @@ New-MgServicePrincipalAppRoleAssignment -ServicePrincipalId <identity-object-id>
 
 ## Azure app
 
-One app registration can cover every Graph consumer. Grant only the
-application permissions your addons use, e.g. `Mail.Send` for
-`mail_outbound_msgraph`.
-
-All application permissions need admin consent. Restrict mailbox access via
-`New-ApplicationAccessPolicy` to a mail-enabled security group containing
-the allowed mailboxes — otherwise the app can read/send mail as any user
-in the tenant.
-
-## Usage
-
-Downstream addons call `ms.graph.service._graph_request` for Graph and
-`ms.entra.auth._auth_headers(scope)` for any other Azure API; see `models/`.
-
-- `_graph_request` retries HTTP 429 and 503, POSTs included: Graph has not
-  processed a request answered with either status.
-- Azure Arc managed identity is not supported; its challenge-response flow
-  needs a key file the Odoo user cannot read.
+One app registration can cover every Graph consumer. Grant only the application
+permissions your addons use, e.g. `Mail.Send` for `mail_outbound_msgraph`. All
+application permissions need admin consent. Without a
+`New-ApplicationAccessPolicy` restriction the app can read and send mail as any
+user in the tenant; see the `mail_outbound_msgraph` README.
 
 ## Neutralize
 
-`data/neutralize.sql` clears every stored credential and forces
-`ms_graph.auth_mode` back to `client_secret`, so a neutralized copy — including
-one restored on the Azure host or in the AKS pod whose identity would otherwise
-still work — cannot authenticate against production Microsoft 365.
+Neutralizing a database clears the stored credentials and resets
+`ms_graph.auth_mode` to `client_secret`, so the copy cannot authenticate against
+Microsoft 365.

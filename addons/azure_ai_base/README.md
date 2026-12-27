@@ -1,12 +1,8 @@
 # Azure AI Base
 
-Azure AI Document Intelligence client. Wraps the analyze long-running operation
-and the field encoding of the response, so callers deal in plain Python values
-and never in `valueCurrency` / `valueArray` shapes. It knows nothing about what
-the fields mean — mapping `VendorName` to a business field is the caller's job.
-
-Authentication is `ms.entra.auth` from `ms_graph_base`, so one identity serves
-Graph and Azure resources alike and this addon owns no credentials.
+Azure AI Document Intelligence client (`azure.document.intelligence`). It
+authenticates through `ms.entra.auth` from `ms_graph_base`, so this addon owns no
+credentials.
 
 ## Configuration
 
@@ -18,8 +14,7 @@ Graph and Azure resources alike and this addon owns no credentials.
 | `azure_ai.di_api_version` | Document Intelligence API version |
 | `azure_ai.di_timeout` | Seconds to wait for an analysis |
 
-Defaults are in `models/azure_document_intelligence.py`. Credentials are the
-`ms_graph.*` keys — see the `ms_graph_base` README.
+Credentials are the `ms_graph.*` keys; see the `ms_graph_base` README.
 
 The 19.0.2.0.0 migration deletes the `azure_auth.*` keys. Where those pointed at
 a different app registration than `ms_graph.*`, move the values to `ms_graph.*`
@@ -44,10 +39,6 @@ the app registration.
 
 ## Usage
 
-The API is the `azure.document.intelligence` model in
-`models/azure_document_intelligence.py`.
-
-- `_analyze` blocks until the operation terminates or the timeout expires — run
-  it from a cron or a queued job, not from a request handler.
-- There are no retries. A 429 or 5xx surfaces as a failed call and the caller's
-  cron decides when to try again.
+- `_analyze` blocks until the operation terminates or the timeout expires. Run it
+  from a cron or a queued job, not from a request handler.
+- There are no retries.
