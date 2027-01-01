@@ -32,7 +32,7 @@ Generate a key pair, upload the public half to the app registration under
 Certificates & secrets → Certificates, keep the bundle on the host:
 
 ```bash
-openssl req -x509 -newkey rsa:2048 -days 730 -nodes \
+openssl req -x509 -newkey rsa:4096 -days 730 -nodes \
         -keyout key.pem -out cert.pem -subj "/CN=odoo"
 cat key.pem cert.pem > /etc/odoo/entra.pem   # ms_graph.certificate_path
 base64 -w0 /etc/odoo/entra.pem               # or paste into ms_graph.certificate
